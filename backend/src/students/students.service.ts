@@ -15,25 +15,27 @@ export class StudentsService {
     );
   }
 
-  create(dto: StudentDto): Student {
+  async create(dto: StudentDto): Promise<Student> {
     const student: Student = {
       id: randomUUID(),
       firstName: dto.firstName,
       lastName: dto.lastName ?? '',
       nickname: dto.nickname ?? '',
+      defaultPresent: dto.defaultPresent ?? true,
     };
     this.store.data.students.push(student);
-    this.store.save();
+    await this.store.upsertStudent(student);
     return student;
   }
 
-  update(id: string, dto: StudentDto): Student {
+  async update(id: string, dto: StudentDto): Promise<Student> {
     const student = this.find(id);
     student.firstName = dto.firstName;
     student.lastName = dto.lastName ?? '';
     student.nickname = dto.nickname ?? '';
+    if (dto.defaultPresent !== undefined) student.defaultPresent = dto.defaultPresent;
     delete student.demo;
-    this.store.save();
+    await this.store.upsertStudent(student);
     return student;
   }
 
@@ -43,25 +45,30 @@ export class StudentsService {
     return student;
   }
 
-  delete(id: string): void {
+  async delete(id: string): Promise<void> {
     this.find(id);
     this.store.data.students = this.store.data.students.filter((s) => s.id !== id);
-    this.store.save();
+    await this.store.deleteStudent(id);
   }
 
-  addDemo(): Student[] {
+  async addDemo(): Promise<Student[]> {
     if (!this.store.data.students.some((s) => s.demo)) {
-      for (const [firstName, lastName, nickname = ''] of DEMO_STUDENTS) {
-        this.store.data.students.push({ id: randomUUID(), firstName, lastName, nickname, demo: true });
-      }
-      this.store.save();
+      const demos: Student[] = DEMO_STUDENTS.map(([firstName, lastName, nickname = '']) => ({
+        id: randomUUID(),
+        firstName,
+        lastName,
+        nickname,
+        demo: true,
+      }));
+      this.store.data.students.push(...demos);
+      await this.store.replaceDemoStudents(demos);
     }
     return this.list();
   }
 
-  deleteDemo(): Student[] {
+  async deleteDemo(): Promise<Student[]> {
     this.store.data.students = this.store.data.students.filter((s) => !s.demo);
-    this.store.save();
+    await this.store.deleteDemoStudents();
     return this.list();
   }
 }

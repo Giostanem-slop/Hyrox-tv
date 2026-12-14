@@ -11,6 +11,7 @@ import { RouterLink } from '@angular/router';
       <a class="choice main" routerLink="/telecomando"><b>Telecomando</b><span>Il telefono dell'istruttore</span></a>
       <a class="choice" routerLink="/tv"><b>Schermo TV</b><span>Il mini PC collegato al monitor in sala</span></a>
       <a class="choice" routerLink="/rubrica"><b>Rubrica allievi</b><span>Nomi brevi per la TV</span></a>
+      <a class="choice" routerLink="/esercizi"><b>Esercizi</b><span>Modifica gli esercizi predefiniti</span></a>
     </main>
   `,
   styles: `

@@ -9,6 +9,8 @@ export interface Student {
   nickname: string;
   /** Nomi di prova, eliminabili tutti insieme. */
   demo?: boolean;
+  /** Partecipa al corso di default (preselezionato in creazione lezione). */
+  defaultPresent?: boolean;
 }
 
 export interface WarmupConfig {

@@ -48,6 +48,30 @@ describe('API', () => {
     await api().post('/api/lesson/start').set('x-pin', '0000').expect(401);
   });
 
+  it('gestisce esercizi predefiniti modificabili dal PIN', async () => {
+    const list = (await api().get('/api/exercises').expect(200)).body as { id: string; name: string }[];
+    expect(list.map((e) => e.id)).toContain('run');
+
+    const created = await send('post', 'exercises', { name: 'New exercise', category: 'funzionale' }).expect(201);
+    expect(created.body.name).toBe('New exercise');
+
+    await send('put', `exercises/${created.body.id}`, { name: 'Renamed', category: 'hyrox' }).expect(200);
+    const renamed = (await api().get('/api/exercises')).body as { id: string; name: string; category: string }[];
+    expect(renamed.find((e) => e.id === created.body.id)).toMatchObject({ name: 'Renamed', category: 'hyrox' });
+
+    await send('delete', `exercises/${created.body.id}`).expect(204);
+  });
+
+  it('segna e persiste gli allievi presenti di default', async () => {
+    const s = await send('post', 'students', { firstName: 'Default', lastName: 'Test', nickname: '', defaultPresent: false }).expect(201);
+    expect(s.body.defaultPresent).toBe(false);
+    const list = (await send('get', 'students').expect(200)).body as { id: string; defaultPresent: boolean }[];
+    expect(list.find((x) => x.id === s.body.id)?.defaultPresent).toBe(false);
+    await send('put', `students/${s.body.id}`, { firstName: 'Default', lastName: 'Test', nickname: '', defaultPresent: true }).expect(200);
+    const list2 = (await send('get', 'students')).body as { id: string; defaultPresent: boolean }[];
+    expect(list2.find((x) => x.id === s.body.id)?.defaultPresent).toBe(true);
+  });
+
   it('prepara 22 presenti a coppie senza esporre i cognomi', async () => {
     const res = await lesson();
     expect(res.body.lesson.groups).toHaveLength(11);

@@ -16,7 +16,10 @@ import { Setup } from './setup';
       <main class="page">
         <div class="topbar">
           <h1>HYROX serale</h1>
-          <a routerLink="/rubrica">Rubrica</a>
+          <div class="row" style="gap: 12px">
+            <a routerLink="/esercizi">Esercizi</a>
+            <a routerLink="/rubrica">Rubrica</a>
+          </div>
         </div>
         @if (!live.connected()) {
           <div class="banner" role="status">Telefono non collegato. La TV continua da sola.</div>

@@ -4,7 +4,7 @@ import { ApiService, StudentInput } from '../core/api.service';
 import { Student } from '../core/models';
 import { PinGate } from './pin-gate';
 
-const EMPTY: StudentInput = { firstName: '', lastName: '', nickname: '' };
+const EMPTY: StudentInput = { firstName: '', lastName: '', nickname: '', defaultPresent: true };
 
 @Component({
   selector: 'app-roster-list',
@@ -14,6 +14,10 @@ const EMPTY: StudentInput = { firstName: '', lastName: '', nickname: '' };
       <input placeholder="Nome" aria-label="Nome" maxlength="30" [value]="form().firstName" (input)="set('firstName', $event)" />
       <input placeholder="Cognome (serve per gli omonimi)" aria-label="Cognome" maxlength="40" [value]="form().lastName" (input)="set('lastName', $event)" />
       <input placeholder="Nome breve in TV (facoltativo, es. Ale)" aria-label="Nome breve" maxlength="14" [value]="form().nickname" (input)="set('nickname', $event)" />
+      <label class="row" style="gap:10px; align-items:center">
+        <input type="checkbox" style="width:20px; min-height:20px" [checked]="form().defaultPresent !== false" (change)="setDefault($event)" />
+        <span>Presente di default al corso</span>
+      </label>
       <div class="row fill">
         <button class="primary" [disabled]="!form().firstName.trim()">Salva</button>
         @if (editing()) { <button type="button" class="ghost" (click)="reset()">Annulla</button> }
@@ -27,6 +31,7 @@ const EMPTY: StudentInput = { firstName: '', lastName: '', nickname: '' };
         <span style="flex: 1">
           <b>{{ s.firstName }} {{ s.lastName }}</b>
           @if (s.nickname) { <span class="muted"> · in TV: {{ s.nickname }}</span> }
+          @if (s.defaultPresent === false) { <span class="muted"> · non di default</span> }
         </span>
         <button class="ghost" (click)="edit(s)">Modifica</button>
         <button [class.danger]="removing() === s.id" class="ghost" (click)="remove(s)">
@@ -59,9 +64,13 @@ export class RosterList {
     this.form.update((f) => ({ ...f, [field]: (event.target as HTMLInputElement).value }));
   }
 
-  protected edit({ id, firstName, lastName, nickname }: Student): void {
+  protected setDefault(event: Event): void {
+    this.form.update((f) => ({ ...f, defaultPresent: (event.target as HTMLInputElement).checked }));
+  }
+
+  protected edit({ id, firstName, lastName, nickname, defaultPresent }: Student): void {
     this.editing.set(id);
-    this.form.set({ firstName, lastName, nickname });
+    this.form.set({ firstName, lastName, nickname, defaultPresent: defaultPresent !== false });
     window.scrollTo(0, 0);
   }
 

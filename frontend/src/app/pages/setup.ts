@@ -58,6 +58,9 @@ export class Setup implements OnInit {
     const [students, last] = await Promise.all([this.api.students(), this.api.lastSetup()]);
     this.students.set(students);
     this.last.set(last);
+    // Di default segna chi frequenta abitualmente; si può ancora cambiare nomine per nomine.
+    this.present.set(students.filter((s) => s.defaultPresent !== false).map((s) => s.id));
+    this.expected.set(this.present().length || 22);
   }
 
   protected useLast(): void {
@@ -90,7 +93,7 @@ export class Setup implements OnInit {
   protected async quickAdd(): Promise<void> {
     const [firstName, ...rest] = this.search().trim().split(/\s+/);
     if (!firstName) return;
-    const student = await this.api.addStudent({ firstName, lastName: rest.join(' '), nickname: '' });
+    const student = await this.api.addStudent({ firstName, lastName: rest.join(' '), nickname: '', defaultPresent: true });
     if (!student) return;
     this.students.update((list) => [...list, student]);
     this.toggle(student.id);

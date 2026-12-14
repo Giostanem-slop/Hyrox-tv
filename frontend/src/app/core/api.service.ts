@@ -6,7 +6,8 @@ import { Exercise, Setup, Snapshot, Student } from './models';
 
 const PIN_KEY = 'hyrox.pin';
 export type Auth = 'checking' | 'ok' | 'pin';
-export type StudentInput = Pick<Student, 'firstName' | 'lastName' | 'nickname'>;
+export type StudentInput = Pick<Student, 'firstName' | 'lastName' | 'nickname' | 'defaultPresent'>;
+export type ExerciseInput = Pick<Exercise, 'name' | 'category'>;
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 @Injectable({ providedIn: 'root' })
@@ -44,6 +45,10 @@ export class ApiService {
 
   lastSetup = async () => (await this.request<{ setup: Setup | null }>('GET', 'last-setup'))?.setup ?? null;
   exercises = async () => (await this.request<Exercise[]>('GET', 'exercises')) ?? [];
+  addExercise = (e: ExerciseInput) => this.request<Exercise>('POST', 'exercises', e);
+  updateExercise = (id: string, e: ExerciseInput) => this.request<Exercise>('PUT', `exercises/${id}`, e);
+  deleteExercise = (id: string) => this.request('DELETE', `exercises/${id}`);
+  moveExercise = (id: string, direction: 'up' | 'down') => this.request<Exercise[]>('PATCH', `exercises/${id}/move`, { direction });
   students = async () => (await this.request<Student[]>('GET', 'students')) ?? [];
   addStudent = (s: StudentInput) => this.request<Student>('POST', 'students', s);
   updateStudent = (id: string, s: StudentInput) => this.request<Student>('PUT', `students/${id}`, s);

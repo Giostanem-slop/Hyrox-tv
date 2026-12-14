@@ -8,7 +8,7 @@ export interface WarmupConfig { enabled: boolean; runMinutes: number; stepSecond
 export interface LessonConfig { format: Format; workSec: number; changeSec: number; warmup: WarmupConfig }
 export interface Member { id: string; name: string }
 export interface Group { id: string; station: number; members: Member[] }
-export interface Exercise { id: string; name: string; category?: string }
+export interface Exercise { id: string; name: string; category?: 'hyrox' | 'funzionale'; position?: number }
 export interface Lesson {
   config: LessonConfig;
   rotations: number;
@@ -18,5 +18,5 @@ export interface Lesson {
   groups: Group[];
 }
 export interface Snapshot { serverNow: number; lesson: Lesson | null }
-export interface Student { id: string; firstName: string; lastName: string; nickname: string; demo?: boolean }
+export interface Student { id: string; firstName: string; lastName: string; nickname: string; demo?: boolean; defaultPresent?: boolean }
 export interface Setup { config: LessonConfig; stations: string[]; rotations: number; presentIds: string[] }

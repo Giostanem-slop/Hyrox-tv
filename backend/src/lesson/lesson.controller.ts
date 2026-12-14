@@ -15,7 +15,6 @@ import {
 } from '@nestjs/common';
 import { map, type Observable } from 'rxjs';
 import { PinGuard } from '../auth/pin.guard.js';
-import { EXERCISES } from '../domain/exercises.js';
 import {
   CreateLessonDto,
   MoveGroupDto,
@@ -40,11 +39,6 @@ export class ScreenController {
   @Get('state')
   state() {
     return this.lessons.snapshot();
-  }
-
-  @Get('exercises')
-  exercises() {
-    return EXERCISES;
   }
 
   @Sse('stream')

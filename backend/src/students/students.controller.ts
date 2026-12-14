@@ -18,35 +18,35 @@ export class StudentsController {
   }
 
   @Post()
-  create(@Body() dto: StudentDto) {
-    const student = this.students.create(dto);
-    this.lessons.studentsChanged();
+  async create(@Body() dto: StudentDto) {
+    const student = await this.students.create(dto);
+    await this.lessons.studentsChanged();
     return student;
   }
 
   @Post('demo')
-  addDemo() {
+  async addDemo() {
     return this.students.addDemo();
   }
 
   @Delete('demo')
-  deleteDemo() {
-    const list = this.students.deleteDemo();
-    this.lessons.studentsChanged();
+  async deleteDemo() {
+    const list = await this.students.deleteDemo();
+    await this.lessons.studentsChanged();
     return list;
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() dto: StudentDto) {
-    const student = this.students.update(id, dto);
-    this.lessons.studentsChanged();
+  async update(@Param('id') id: string, @Body() dto: StudentDto) {
+    const student = await this.students.update(id, dto);
+    await this.lessons.studentsChanged();
     return student;
   }
 
   @Delete(':id')
   @HttpCode(204)
-  delete(@Param('id') id: string) {
-    this.students.delete(id);
-    this.lessons.studentsChanged();
+  async delete(@Param('id') id: string) {
+    await this.students.delete(id);
+    await this.lessons.studentsChanged();
   }
 }

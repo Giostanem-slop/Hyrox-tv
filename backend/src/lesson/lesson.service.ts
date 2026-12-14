@@ -6,7 +6,7 @@ import {
   OnModuleDestroy,
 } from '@nestjs/common';
 import { concat, defer, interval, map, merge, of, Subject, type Observable } from 'rxjs';
-import { EXERCISES, exerciseName, isExercise } from '../domain/exercises.js';
+import { exerciseName as staticExerciseName } from '../domain/exercises.js';
 import { groupCount, makeGroups } from '../domain/groups.js';
 import { displayNames } from '../domain/names.js';
 import { at, buildPhases, newTimer, position } from '../domain/timer.js';
@@ -28,6 +28,14 @@ export class LessonService implements OnModuleDestroy {
     this.changes.complete();
   }
 
+  private exerciseName(id: string): string {
+    return this.store.data.exercises.find((e) => e.id === id)?.name ?? staticExerciseName(id);
+  }
+
+  private isExercise(id: string): boolean {
+    return this.store.data.exercises.some((e) => e.id === id);
+  }
+
   /** Stato pubblico per la TV: solo nomi brevi, mai cognomi completi. */
   snapshot() {
     const lesson = this.store.data.lesson;
@@ -43,7 +51,7 @@ export class LessonService implements OnModuleDestroy {
         rotations: lesson.rotations,
         phases: lesson.phases,
         timer: lesson.timer,
-        stations: lesson.stations.map((id) => ({ id, name: exerciseName(id) })),
+        stations: lesson.stations.map((id) => ({ id, name: this.exerciseName(id) })),
         groups: lesson.groups.map((g) => ({
           id: g.id,
           station: g.station,
@@ -61,7 +69,7 @@ export class LessonService implements OnModuleDestroy {
     );
   }
 
-  create(dto: CreateLessonDto): Snapshot {
+  async create(dto: CreateLessonDto): Promise<Snapshot> {
     const current = this.store.data.lesson;
     if (current) {
       const { status } = position(current.timer, current.phases, Date.now());
@@ -98,7 +106,7 @@ export class LessonService implements OnModuleDestroy {
   }
 
   /** Stazioni e numero di rotazioni, modificabili prima dell'avvio. */
-  plan(stations: string[], rotations: number): Snapshot {
+  async plan(stations: string[], rotations: number): Promise<Snapshot> {
     const lesson = this.requireReady();
     this.checkExercises(stations);
     if (stations.length < lesson.groups.length) {
@@ -114,7 +122,7 @@ export class LessonService implements OnModuleDestroy {
     return this.commit();
   }
 
-  shuffle(): Snapshot {
+  async shuffle(): Promise<Snapshot> {
     const lesson = this.requireReady();
     const ids = lesson.groups.flatMap((g) => g.studentIds);
     for (let i = ids.length - 1; i > 0; i--) {
@@ -127,20 +135,20 @@ export class LessonService implements OnModuleDestroy {
     return this.commit();
   }
 
-  close(): Snapshot {
+  async close(): Promise<Snapshot> {
     this.store.data.lesson = null;
-    this.store.save();
+    await this.store.saveState();
     this.changes.next();
     return this.snapshot();
   }
 
-  start(): Snapshot {
+  async start(): Promise<Snapshot> {
     const lesson = this.require();
     if (lesson.timer.status === 'ready') lesson.timer = at('running', 0, 0, Date.now());
     return this.commit();
   }
 
-  pause(): Snapshot {
+  async pause(): Promise<Snapshot> {
     const lesson = this.require();
     const now = Date.now();
     const pos = position(lesson.timer, lesson.phases, now);
@@ -148,7 +156,7 @@ export class LessonService implements OnModuleDestroy {
     return this.commit();
   }
 
-  resume(): Snapshot {
+  async resume(): Promise<Snapshot> {
     const lesson = this.require();
     const { timer } = lesson;
     if (timer.status === 'paused') {
@@ -157,7 +165,7 @@ export class LessonService implements OnModuleDestroy {
     return this.commit();
   }
 
-  skip(fromPhase: number): Snapshot {
+  async skip(fromPhase: number): Promise<Snapshot> {
     const lesson = this.require();
     const now = Date.now();
     const pos = position(lesson.timer, lesson.phases, now);
@@ -173,7 +181,7 @@ export class LessonService implements OnModuleDestroy {
   }
 
   /** Ricomincia la fase; se è appena iniziata torna alla precedente. */
-  back(fromPhase: number): Snapshot {
+  async back(fromPhase: number): Promise<Snapshot> {
     const lesson = this.require();
     const now = Date.now();
     const pos = position(lesson.timer, lesson.phases, now);
@@ -187,7 +195,7 @@ export class LessonService implements OnModuleDestroy {
     return this.commit();
   }
 
-  addMinute(fromPhase: number): Snapshot {
+  async addMinute(fromPhase: number): Promise<Snapshot> {
     const lesson = this.require();
     const now = Date.now();
     const pos = position(lesson.timer, lesson.phases, now);
@@ -197,7 +205,7 @@ export class LessonService implements OnModuleDestroy {
     return this.commit();
   }
 
-  changeExercise(index: number, exerciseId: string): Snapshot {
+  async changeExercise(index: number, exerciseId: string): Promise<Snapshot> {
     const lesson = this.require();
     if (index < 0 || index >= lesson.stations.length) throw new NotFoundException('Stazione inesistente');
     this.checkExercises([exerciseId]);
@@ -206,7 +214,7 @@ export class LessonService implements OnModuleDestroy {
   }
 
   /** Sposta un gruppo su una stazione (quella vista adesso); se è occupata si scambiano. */
-  moveGroup(groupId: string, stationIndex: number): Snapshot {
+  async moveGroup(groupId: string, stationIndex: number): Promise<Snapshot> {
     const lesson = this.require();
     const group = this.group(lesson, groupId);
     const total = lesson.stations.length;
@@ -219,7 +227,7 @@ export class LessonService implements OnModuleDestroy {
     return this.commit();
   }
 
-  moveStudent(studentId: string, toGroupId: string): Snapshot {
+  async moveStudent(studentId: string, toGroupId: string): Promise<Snapshot> {
     const lesson = this.require();
     const from = lesson.groups.find((g) => g.studentIds.includes(studentId));
     if (!from) throw new NotFoundException('Allievo non presente in questa lezione');
@@ -232,7 +240,7 @@ export class LessonService implements OnModuleDestroy {
   }
 
   /** Ritardatario: entra nel gruppo meno numeroso, senza rimescolare gli altri. */
-  addStudent(studentId: string): Snapshot {
+  async addStudent(studentId: string): Promise<Snapshot> {
     const lesson = this.require();
     if (!this.students([studentId]).length) throw new NotFoundException('Allievo non trovato');
     if (lesson.groups.some((g) => g.studentIds.includes(studentId))) return this.snapshot();
@@ -255,7 +263,7 @@ export class LessonService implements OnModuleDestroy {
     return this.commit();
   }
 
-  removeStudent(studentId: string): Snapshot {
+  async removeStudent(studentId: string): Promise<Snapshot> {
     const lesson = this.require();
     for (const g of lesson.groups) g.studentIds = g.studentIds.filter((id) => id !== studentId);
     this.dropEmptyGroups(lesson);
@@ -268,18 +276,23 @@ export class LessonService implements OnModuleDestroy {
     return { ...last, presentIds: this.students(last.presentIds).map((s) => s.id) };
   }
 
+  /** Dopo una modifica agli esercizi: aggiorna i nomi delle stazioni sulla TV. */
+  exercisesChanged(): void {
+    this.changes.next();
+  }
+
   /** Dopo una modifica in rubrica: toglie gli eliminati e ridistribuisce i nomi. */
-  studentsChanged(): void {
+  async studentsChanged(): Promise<void> {
     const lesson = this.store.data.lesson;
     if (!lesson) return;
     const known = new Set(this.store.data.students.map((s) => s.id));
     for (const g of lesson.groups) g.studentIds = g.studentIds.filter((id) => known.has(id));
     this.dropEmptyGroups(lesson);
-    this.store.save();
+    await this.store.saveState();
     this.changes.next();
   }
 
-  private commit(): Snapshot {
+  private async commit(): Promise<Snapshot> {
     const lesson = this.require();
     this.store.data.lastSetup = {
       config: lesson.config,
@@ -287,7 +300,7 @@ export class LessonService implements OnModuleDestroy {
       rotations: lesson.rotations,
       presentIds: lesson.groups.flatMap((g) => g.studentIds),
     };
-    this.store.save();
+    await this.store.saveState();
     this.changes.next();
     return this.snapshot();
   }
@@ -319,30 +332,36 @@ export class LessonService implements OnModuleDestroy {
     lesson.groups = lesson.groups.filter((g) => g.studentIds.length);
   }
 
-  private nextGroupId(lesson: Lesson): string {
-    return `g${Math.max(0, ...lesson.groups.map((g) => Number(g.id.slice(1)))) + 1}`;
-  }
-
-  private freeStation(lesson: Lesson, ignore = -1): number {
-    const taken = new Set(lesson.groups.filter((_, i) => i !== ignore).map((g) => g.station));
-    let station = 0;
-    while (taken.has(station)) station++;
-    return station;
+  private fitStations(requested: string[] | undefined, groupCount: number): string[] {
+    if (requested?.length) {
+      this.checkExercises(requested);
+      if (requested.length < groupCount) {
+        throw new BadRequestException('Servono almeno tante stazioni quanti sono i gruppi');
+      }
+      return [...requested];
+    }
+    const ids = this.store.data.exercises.map((e) => e.id);
+    const base = ids.length ? ids : ['run'];
+    const list = base.slice(0, Math.max(groupCount, 1));
+    while (list.length < groupCount) list.push(base[list.length % base.length]);
+    return list;
   }
 
   private checkExercises(ids: string[]): void {
-    if (!ids.every(isExercise)) throw new BadRequestException('Esercizio sconosciuto');
+    for (const id of ids) {
+      if (!this.isExercise(id)) throw new BadRequestException(`Esercizio sconosciuto: ${id}`);
+    }
   }
 
-  /** Stazioni scelte, completate fino ad averne almeno una per gruppo. */
-  private fitStations(chosen: string[] | undefined, groups: number): string[] {
-    const stations = [...(chosen ?? [])];
-    this.checkExercises(stations);
-    const wanted = Math.max(stations.length, groups);
-    for (let i = 0; stations.length < wanted; i++) {
-      const unused = EXERCISES.find((e) => !stations.includes(e.id));
-      stations.push(unused?.id ?? EXERCISES[i % EXERCISES.length].id);
-    }
-    return stations;
+  private freeStation(lesson: Lesson, skip = -1): number {
+    const used = new Set(lesson.groups.flatMap((g, i) => (i === skip ? [] : [g.station])));
+    for (let i = 0; i < lesson.stations.length; i++) if (!used.has(i)) return i;
+    return 0;
+  }
+
+  private nextGroupId(lesson: Lesson): string {
+    let n = lesson.groups.length + 1;
+    while (lesson.groups.some((g) => g.id === `g${n}`)) n++;
+    return `g${n}`;
   }
 }

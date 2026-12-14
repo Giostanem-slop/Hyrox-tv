@@ -6,12 +6,12 @@ COPY . .
 RUN npm run build
 
 FROM node:22-alpine
-ENV NODE_ENV=production DATA_DIR=/data
+ENV NODE_ENV=production
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY --from=build /app/dist ./dist
-RUN mkdir /data && chown node:node /data
+COPY --from=build /app/sql ./sql
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=3s --start-period=10s \
