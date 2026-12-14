@@ -1,4 +1,5 @@
 # HYROX TV · Active
+(AI sloppato)
 
 Schermo delle rotazioni per le lezioni HYROX: NestJS (server e timer), Angular
 (TV, telecomando, rubrica), nginx, tutto con Docker Compose.
