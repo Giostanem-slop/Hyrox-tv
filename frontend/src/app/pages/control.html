@@ -1,0 +1,154 @@
+@if (board(); as b) {
+  <p class="muted">{{ summary() }}</p>
+
+  <div class="status card">
+    <div>
+      <strong>{{ label() }}</strong>
+      <span class="muted">
+        @if (b.status === 'ready') { durata circa {{ minutes() }} min }
+        @else if (b.status === 'paused') { in pausa }
+        @else if (b.status !== 'finished') { rotazione {{ b.phase.rotation + 1 }}/{{ lesson()!.rotations }} }
+      </span>
+    </div>
+    <time>{{ time() }}</time>
+  </div>
+
+  <div class="stack">
+    @switch (b.status) {
+      @case ('ready') {
+        <button class="primary huge start" [disabled]="api.busy()" (click)="start()">AVVIA</button>
+      }
+      @case ('finished') {
+        <button class="primary huge" (click)="close()">NUOVA LEZIONE</button>
+        <button class="ghost" (click)="phaseCommand('back')">Riapri l'ultima fase</button>
+      }
+      @default {
+        <div class="row fill">
+          <button class="huge" [class.primary]="b.status === 'paused'" (click)="toggle()">
+            {{ b.status === 'paused' ? 'RIPRENDI' : 'PAUSA' }}
+          </button>
+          <button class="huge" [disabled]="api.busy()" (click)="phaseCommand('skip')">SALTA</button>
+        </div>
+      }
+    }
+    @if (b.status !== 'finished') {
+      <div class="row fill">
+        @if (b.status !== 'ready') { <button class="huge" (click)="phaseCommand('add-minute')">+1 MIN</button> }
+        <button class="huge" (click)="open({ kind: 'exercise' })">ESERCIZIO</button>
+      </div>
+      <button class="huge" (click)="open({ kind: 'group' })">SPOSTA GRUPPO</button>
+      <div class="row fill">
+        <button class="ghost" (click)="open({ kind: 'people' })">Allievi</button>
+        <button class="ghost" (click)="open({ kind: 'late' })">+ Ritardatario</button>
+        @if (b.status !== 'ready') { <button class="ghost" (click)="phaseCommand('back')">↺ Indietro</button> }
+      </div>
+    }
+  </div>
+
+  <p class="label">Stazioni adesso</p>
+  <ul>
+    @for (slot of b.slots; track slot.index) {
+      <li><b>{{ slot.exercise }}</b><span>{{ slot.group ? names(slot.group) : '—' }}</span></li>
+    }
+  </ul>
+
+  @if (b.status === 'ready') {
+    <div class="row fill">
+      <button (click)="shuffle()">Mescola gruppi</button>
+      <button (click)="open({ kind: 'plan' })">Stazioni e giri</button>
+    </div>
+  }
+  <button class="danger close" (click)="open({ kind: 'close' })">Chiudi lezione</button>
+
+  @if (sheet(); as s) {
+    <div class="veil" (click)="sheet.set(null)"></div>
+    <section class="sheet stack" role="dialog" aria-modal="true">
+      @switch (s.kind) {
+        @case ('exercise') {
+          @if (s.station === undefined) {
+            <h2>Quale stazione?</h2>
+            @for (slot of b.slots; track slot.index) {
+              <button (click)="open({ kind: 'exercise', station: slot.index })">
+                {{ slot.exercise }}<small>{{ slot.group ? names(slot.group) : 'libera' }}</small>
+              </button>
+            }
+          } @else {
+            <h2>Al posto di {{ b.slots[s.station].exercise }}</h2>
+            <div class="two">
+              @for (e of exercises(); track e.id) {
+                <button [class.on]="b.slots[s.station].exerciseId === e.id" (click)="setExercise(s.station, e.id)">{{ e.name }}</button>
+              }
+            </div>
+          }
+        }
+        @case ('group') {
+          @if (!s.group) {
+            <h2>Quale gruppo?</h2>
+            @for (slot of b.slots; track slot.index) {
+              @if (slot.group; as g) {
+                <button (click)="open({ kind: 'group', group: g })">{{ names(g) }}<small>{{ slot.exercise }}</small></button>
+              }
+            }
+          } @else {
+            <h2>Dove va {{ names(s.group) }}?</h2>
+            @for (slot of b.slots; track slot.index) {
+              <button [disabled]="slot.group?.id === s.group.id" (click)="moveGroup(s.group.id, slot.index)">
+                {{ slot.exercise }}<small>{{ slot.group ? 'scambia con ' + names(slot.group) : 'libera' }}</small>
+              </button>
+            }
+          }
+        }
+        @case ('people') {
+          @if (!s.member) {
+            <h2>Chi si sposta?</h2>
+            @for (g of lesson()!.groups; track g.id) {
+              <div class="row fill">
+                @for (m of g.members; track m.id) {
+                  <button (click)="open({ kind: 'people', member: m })">{{ m.name }}</button>
+                }
+              </div>
+              <hr />
+            }
+          } @else {
+            <h2>{{ s.member.name }}</h2>
+            @for (g of lesson()!.groups; track g.id) {
+              @if (!inGroup(g, s.member)) {
+                <button (click)="moveStudent(s.member.id, g.id)">Con {{ names(g) }}</button>
+              }
+            }
+            <button class="danger" (click)="removeStudent(s.member.id)">Se n'è andato</button>
+          }
+        }
+        @case ('late') {
+          <h2>Chi è arrivato?</h2>
+          <div class="two">
+            @for (st of absent(); track st.id) {
+              <button (click)="addLate(st.id)">{{ st.nickname || st.firstName }} {{ st.lastName }}</button>
+            }
+          </div>
+          @if (!absent().length) { <p class="muted">Tutta la rubrica è già presente. Aggiungi il nuovo allievo dalla Rubrica.</p> }
+        }
+        @case ('plan') {
+          <h2>Stazioni e rotazioni</h2>
+          <div class="row">
+            <button (click)="plan(-1, 0)" [disabled]="b.slots.length <= lesson()!.groups.length">−</button>
+            <strong>{{ b.slots.length }} stazioni</strong>
+            <button (click)="plan(1, 0)" [disabled]="b.slots.length >= 24">+</button>
+          </div>
+          <div class="row">
+            <button (click)="plan(0, -1)" [disabled]="lesson()!.rotations <= 1">−</button>
+            <strong>{{ lesson()!.rotations }} rotazioni</strong>
+            <button (click)="plan(0, 1)" [disabled]="lesson()!.rotations >= 40">+</button>
+          </div>
+          <p class="muted">Durata totale circa {{ minutes() }} minuti.</p>
+        }
+        @case ('close') {
+          <h2>Chiudere la lezione?</h2>
+          <p class="muted">Il timer si ferma e la TV torna in attesa.</p>
+          <button class="danger huge" (click)="close()">Sì, chiudi</button>
+        }
+      }
+      <button class="ghost" (click)="sheet.set(null)">Annulla</button>
+    </section>
+  }
+}

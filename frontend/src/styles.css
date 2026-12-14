@@ -1,0 +1,67 @@
+:root {
+  --bg: #071226;
+  --panel: #0f2040;
+  --panel-2: #18305c;
+  --line: #2a4475;
+  --text: #f4f7fc;
+  --muted: #9db0d0;
+  --accent: #ffc400;
+  --accent-ink: #14100a;
+  --danger: #ff8a80;
+  --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 500 17px/1.35 'Barlow', system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3 { font-family: var(--display); font-weight: 800; margin: 0; letter-spacing: .01em; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+button {
+  min-height: 48px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--panel-2);
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled { opacity: .4; cursor: default; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.primary, button.on { background: var(--accent); color: var(--accent-ink); }
+button.ghost { background: transparent; border: 1px solid var(--line); }
+button.danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+input {
+  min-height: 48px;
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+
+/* pagine da telefono */
+.page { max-width: 560px; margin: 0 auto; padding: 16px 16px 120px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.topbar h1 { font-size: 30px; }
+.muted { color: var(--muted); }
+.error { color: var(--danger); }
+.card { background: var(--panel); border-radius: 16px; padding: 14px; margin-bottom: 12px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row.fill > * { flex: 1 1 0; }
+.stack { display: grid; gap: 8px; }
+.label { margin: 14px 0 6px; color: var(--muted); font-weight: 700; }
+.bottom {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 30%);
+}
+.bottom > * { display: block; width: 100%; max-width: 528px; margin: 0 auto; }
+button.huge { min-height: 76px; font: 800 34px/1 var(--display); letter-spacing: .03em; }
+.banner { background: var(--danger); color: #2a0503; border-radius: 12px; padding: 10px 14px; font-weight: 700; margin-bottom: 12px; }

@@ -1,0 +1,59 @@
+@if (board(); as b) {
+  <header [class.changing]="b.status === 'running' && (b.phase.kind === 'change' || b.phase.kind === 'prep')">
+    <div>
+      <h1>HYROX · {{ label() }}@if (b.status === 'paused') { <em>IN PAUSA</em> }</h1>
+      <p>{{ subtitle() }}</p>
+    </div>
+    @if (b.status !== 'finished') {
+      <time [class.paused]="b.status === 'paused'">{{ time() }}</time>
+    }
+  </header>
+
+  @if (b.status === 'finished') {
+    <section class="message"><h2>Lezione finita</h2></section>
+  } @else if (warmup(); as steps) {
+    <section class="warmup">
+      <h2>{{ b.phase.title }}</h2>
+      <ol>
+        @for (step of steps; track step.index) {
+          <li [class.done]="step.index < b.phaseIndex" [class.now]="step.index === b.phaseIndex">{{ step.title }}</li>
+        }
+      </ol>
+    </section>
+  } @else {
+    <section class="grid" [style.--columns]="columns()">
+      @for (slot of b.slots; track slot.index) {
+        <article [class.free]="!slot.group">
+          <div class="content" appFit>
+            <h2><app-icon [name]="slot.exerciseId" /> {{ slot.exercise }}</h2>
+            @if (slot.group; as group) {
+              <p class="names">
+                @for (member of group.members; track member.id; let last = $last) {
+                  <span>{{ member.name }}@if (!last) { +}</span>
+                }
+              </p>
+              @if (b.showNext) {
+                <p class="next">poi → {{ slot.next }}</p>
+              }
+            } @else {
+              <p class="empty">libera</p>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  }
+} @else {
+  <section class="message">
+    <h2>HYROX TV</h2>
+    <p>{{ live.loaded() ? 'In attesa della lezione' : 'Collegamento al server…' }}</p>
+    @if (address) { <p class="address">Telecomando: {{ address }}</p> }
+  </section>
+}
+
+<footer>
+  @if (!live.connected()) { <span class="offline">Senza rete: il timer continua</span> }
+  @if (!sound.ready()) {
+    <button class="primary">Attiva i bip</button>
+  }
+</footer>

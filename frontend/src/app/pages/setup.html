@@ -1,0 +1,97 @@
+@if (step() === 'preset') {
+  @if (last(); as l) {
+    <button class="primary last" (click)="useLast()">
+      Come l'ultima volta
+      <small>{{ l.presentIds.length }} presenti · {{ labels[l.config.format] }} · {{ l.config.workSec / 60 }}+{{ l.config.changeSec / 60 }}</small>
+    </button>
+  }
+
+  <p class="label">Presenti previsti</p>
+  <div class="row counts">
+    @for (n of counts; track n) {
+      <button [class.on]="expected() === n" (click)="expected.set(n)">{{ n }}</button>
+    }
+  </div>
+
+  <p class="label">Formato</p>
+  <div class="row formats">
+    @for (f of formats; track f) {
+      <button [class.on]="format() === f" (click)="chooseFormat(f)">{{ labels[f] }}</button>
+    }
+  </div>
+  <p class="muted">{{ preview() }}</p>
+
+  <div class="card">
+    <div class="stepper">
+      <span>Lavoro (min)</span>
+      <button aria-label="Meno lavoro" (click)="bump('workMin', -1, 1, 30)">−</button>
+      <output>{{ workMin() }}</output>
+      <button aria-label="Più lavoro" (click)="bump('workMin', 1, 1, 30)">+</button>
+    </div>
+    <div class="stepper">
+      <span>Cambio (sec)</span>
+      <button aria-label="Meno cambio" (click)="bump('changeSec', -15, 0, 600)">−</button>
+      <output>{{ changeSec() }}</output>
+      <button aria-label="Più cambio" (click)="bump('changeSec', 15, 0, 600)">+</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <button [class.on]="warmup()" (click)="warmup.set(!warmup())">
+      Riscaldamento: {{ warmup() ? 'sì' : 'no' }}
+    </button>
+    @if (warmup()) {
+      <div class="stepper">
+        <span>Corsa (min)</span>
+        <button aria-label="Meno corsa" (click)="bump('runMinutes', -1, 0, 30)">−</button>
+        <output>{{ runMinutes() }}</output>
+        <button aria-label="Più corsa" (click)="bump('runMinutes', 1, 0, 30)">+</button>
+      </div>
+      <div class="stepper">
+        <span>Esercizi (sec)</span>
+        <button aria-label="Esercizi più brevi" (click)="bump('stepSeconds', -10, 10, 300)">−</button>
+        <output>{{ stepSeconds() }}</output>
+        <button aria-label="Esercizi più lunghi" (click)="bump('stepSeconds', 10, 10, 300)">+</button>
+      </div>
+    }
+  </div>
+
+  <div class="bottom">
+    <button class="primary huge" (click)="step.set('people')">Segna i presenti</button>
+  </div>
+} @else {
+  <div class="row">
+    <button class="ghost" (click)="step.set('preset')">← Preset</button>
+    <strong>{{ present().length }} presenti</strong>
+    <span class="muted">previsti {{ expected() }}</span>
+  </div>
+
+  @if (!students().length) {
+    <div class="card stack" style="margin-top: 12px">
+      <p>La rubrica è vuota. Scrivi un nome qui sotto, oppure prova con dei nomi inventati.</p>
+      <button class="primary" (click)="demo()">Carica nomi di prova</button>
+    </div>
+  }
+
+  <div class="row" style="margin-top: 10px">
+    <input style="flex: 1; width: auto" placeholder="Cerca o nuovo: Nome Cognome" aria-label="Cerca allievo"
+      [value]="search()" (input)="search.set($any($event.target).value)" />
+    @if (search().trim() && !visible().length) {
+      <button class="primary" (click)="quickAdd()">Aggiungi</button>
+    }
+  </div>
+
+  <div class="people">
+    @for (s of visible(); track s.id) {
+      <button [class.on]="present().includes(s.id)" [attr.aria-pressed]="present().includes(s.id)" (click)="toggle(s.id)">
+        {{ s.nickname || s.firstName }}<small>{{ s.lastName }}</small>
+      </button>
+    }
+  </div>
+
+  <div class="bottom">
+    <button class="primary huge" [disabled]="!present().length || api.busy()" (click)="create()">
+      Prepara gruppi ({{ present().length }})
+    </button>
+  </div>
+}

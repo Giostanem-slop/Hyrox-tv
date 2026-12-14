@@ -1,0 +1,24 @@
+name: hyrox-tv
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      # PIN di telecomando e rubrica; lasciare vuoto nel file .env per disattivarlo
+      REMOTE_PIN: ${REMOTE_PIN-1234}
+    volumes:
+      - hyrox-data:/data
+    init: true
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  hyrox-data:
